@@ -4,10 +4,10 @@ Toolbelt adds two new options for working with SVG files in your templates.
 
 ## `inlineSvg(string|Asset $file)`
 
-Output an SVG image inline in your template. String paths are resolved relative to `svgRoot` as set in `config/toolbelt.php`, or pass an `Asset`.
+Output an SVG image inline in your template. String paths are resolved relative to `svgRoot` as set in `config/craft/toolbelt.php`, or pass an `Asset`.
 
 ```twig
-{# if 'svgRoot' => '@root/assets/svg' is set in config/toolbelt.php #}
+{# if 'svgRoot' => '@root/assets/svg' is set in config/craft/toolbelt.php #}
 {{ inlineSvg('email') }}
 {# Will inline the SVG file found at `@root/assets/svg/email` #}
 ```
@@ -35,15 +35,15 @@ Output an `<svg>` that references a symbol in an SVG sprite via `<use xlink:href
 The handle for the SVG symbol that you want to display. This will often be the same as the filename of the SVG prior to it being added to the sprite. If your sprite symbols have a shared prefix, set that via the `svgSpriteIdPrefix` config setting (see below) and omit it here
 
 #### 2. `$attrs <array>` (optional)
-An array of HTML attribute key / value pairs to apply to the injected `<svg>` elemment. Will be merged with any `svgSpriteDefaultAttrs` set in `config/toolbelt.php`, before being passed to Craft's [`attr()`](https://craftcms.com/docs/4.x/dev/functions.html#attr) Twig function.
+An array of HTML attribute key / value pairs to apply to the injected `<svg>` elemment. Will be merged with any `svgSpriteDefaultAttrs` set in `config/craft/toolbelt.php`, before being passed to Craft's [`attr()`](https://craftcms.com/docs/4.x/dev/functions.html#attr) Twig function.
 
 See [below for defaults](#configuration-templating).
 
 #### 3. `$opts <array>` (optional)
-Additional options to pass to the template. Will be merged with `svgSpriteDefaultOpts` from `config/toolbelt.php`. The bundled template supports:
+Additional options to pass to the template. Will be merged with `svgSpriteDefaultOpts` from `config/craft/toolbelt.php`. The bundled template supports:
 
 - `opts.viewBox <string>`: define the viewBox for the SVG, if omitted it will be generated from `opts.width` + `opts.height`
-- `opts.width <int>`: define the width of the SVG viewBox, defaults to `32`, can be overriden in `config/toolbelt.php`
+- `opts.width <int>`: define the width of the SVG viewBox, defaults to `32`, can be overriden in `config/craft/toolbelt.php`
 - `opts.height <int>`: define the height of the SVG viewBox, defaults to the value of `opts.height` (i.e assumes square SVG artboards)
 - `opts.title <string>`: (optional) contents of a `<title>` element inside the SVG
 

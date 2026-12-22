@@ -4,8 +4,8 @@ namespace zaengle\Toolbelt;
 
 use Craft;
 use CraftCms\Cms\Plugin\Plugin;
-use craft\events\RegisterTemplateRootsEvent;
 use craft\web\View;
+use Illuminate\Support\Facades\File;
 use ReflectionException;
 use Twig\Parser;
 use yii\base\Event;
@@ -33,21 +33,24 @@ class Toolbelt extends Plugin
 
     public StashService $stash;
 
+    protected array $siteTemplateRoots = [
+        'toolbelt' => __DIR__ . '/templates',
+    ];
+
     // Public Methods
     // =========================================================================
 
     /**
      * Runs during the Laravel "boot" phase (after the plugin has been loaded).
      */
-    public function bootPlugin(): void
+    public function boot(): void
     {
-        // getInstance() is the settings-populated instance, not the booting provider instance.
-        self::$plugin = self::getInstance();
+        self::$plugin = $this;
 
         Craft::$app->view->registerTwigExtension(new ToolbeltTwigExtension());
         Craft::$app->view->registerTwigExtension(new CustomTwigExtension());
 
-        self::$plugin->stash = new StashService();
+        $this->stash = new StashService();
 
         $this->registerEventHandlers();
     }
@@ -59,20 +62,12 @@ class Toolbelt extends Plugin
     {
         Event::on(
             View::class,
-            View::EVENT_REGISTER_SITE_TEMPLATE_ROOTS,
-            function(RegisterTemplateRootsEvent $event) {
-                $event->roots['toolbelt'] = __DIR__ . '/templates';
-            }
-        );
-
-        Event::on(
-            View::class,
             View::EVENT_BEFORE_RENDER_TEMPLATE,
             fn() => $this->addClosure()
         );
     }
 
-    protected function createSettingsModel(): Settings
+    protected static function createSettings(): Settings
     {
         return new Settings();
     }
@@ -122,9 +117,10 @@ class Toolbelt extends Plugin
     protected function afterInstall(): void
     {
         $configSource = __DIR__ . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'config.example.php';
-        $configTarget = Craft::$app->getConfig()->configDir . DIRECTORY_SEPARATOR . 'toolbelt.php';
+        $configTarget = config_path('craft/toolbelt.php');
 
         if (!file_exists($configTarget)) {
+            File::ensureDirectoryExists(dirname($configTarget));
             copy($configSource, $configTarget);
         }
     }

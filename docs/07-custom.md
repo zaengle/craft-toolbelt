@@ -9,6 +9,33 @@ do that too, but defining custom Twig functions, filters, tests and globals in t
 In all cases, key names must be strings, as they will define the name of the helper, and the value should be a 
 [callable](https://www.php.net/manual/en/language.types.callable.php).
 
+Use function names or static class methods rather than closures. Laravel's `php artisan config:cache` command fails if a
+config file contains a closure. The examples below use this class:
+
+```php
+<?php
+// app/Support/TwigHelpers.php
+namespace App\Support;
+
+class TwigHelpers
+{
+    public static function double(float $price): float
+    {
+        return $price * 2;
+    }
+
+    public static function isEven(int $number): bool
+    {
+        return $number % 2 === 0;
+    }
+
+    public static function expensive(): string
+    {
+        return 'Something slow to compute';
+    }
+}
+```
+
 > ### ⚠&nbsp;**Heads-up** 
 > 
 > If you find yourself writing a _lot_ of custom helpers, it might be a sign that you should be using
@@ -26,12 +53,12 @@ arguments than defined will throw an error.
 
 ```php
 <?php
-// config/toolbelt.php
+// config/craft/toolbelt.php
 return [
     ...
-    'custom' => 
+    'custom' => [
         'functions' => [
-            'double' => fn (float $price): float => $price * 2,
+            'double' => [\App\Support\TwigHelpers::class, 'double'],
         ],
     ]
 ];
@@ -52,17 +79,15 @@ Filters are defined under the `filters` key. They always have at least one argum
 
 ```php
 <?php
-// config/toolbelt.php
+// config/craft/toolbelt.php
 return [
     ...
-    'custom' => 
+    'custom' => [
         'filters' => [
             // PHP func name
             'reverse' => 'strrev',
-            // closure
-            'verboseReverse' => fn (string $str): string => strrev($str),
-            // old skool callable array syntax
-            'myFilter' => ['\My\Class', 'myFilter'],
+            // static class method
+            'double' => [\App\Support\TwigHelpers::class, 'double'],
         ],
     ]
 ];
@@ -83,12 +108,12 @@ Tests are defined under the `tests` key. They always have one argument.
 
 ```php
 <?php
-// config/toolbelt.php
+// config/craft/toolbelt.php
 return [
     ...
-    'custom' => 
+    'custom' => [
         'tests' => [
-            'even' => static fn (int $number): bool => $number % 2 === 0,
+            'isEven' => [\App\Support\TwigHelpers::class, 'isEven'],
         ],
     ]
 ];
@@ -109,10 +134,10 @@ Globals are defined under the `globals` key. They always have one argument
 
 ```php
 <?php
-// config/toolbelt.php
+// config/craft/toolbelt.php
 return [
     ...
-    'custom' => 
+    'custom' => [
         'globals' => [
             'now' => new DateTime(),
         ],
@@ -130,33 +155,20 @@ return [
 ### A Caveat about Globals
 
 > ⚠️**Warning** Be careful when assigning globals to expression values, as they are evaluated on every request. 
-> If you need to defining a global that is potentially expensive to compute, consider either using a function instead, or
-> returning an instance of a class, and calling a method on that to get the value. 
+> If you need to defining a global that is potentially expensive to compute, use a function instead.
 
 If you just need to return a value, you should consider whether [custom config settings](https://craftcms.com/docs/4.x/config/#custom-settings) 
 might be a better fit for your use case.
 
 ```php
 <?php
-// config/toolbelt.php
-
-class ExpensiveClass {
-    public function spend(): string {
-        sleep(30);
-        return 'Dollar dollar bill yall';
-    }
-}
-
+// config/craft/toolbelt.php
 return [
     ...
-    'custom' => 
-        'globals' => [
-//           This is safe, as it is very cheap to compute (although it also already exists as a global, so don't add this too)
-            'now' => new DateTime(),
-//           but if your result is expensive/slow (because it hits the database, or does a lot of work), use a function
-//           or class instead... also this would probably be better as a `function` definition, not a `global`
-            'expensive' => fn (): string => "Let's just pretend this is expensive to compute for the purposes of this example, ok?",
-            'money' => new ExpensiveClass(),
+    'custom' => [
+        'functions' => [
+            // Only runs when the template calls it
+            'expensive' => [\App\Support\TwigHelpers::class, 'expensive'],
         ],
     ]
 ];
@@ -164,17 +176,10 @@ return [
 
 ```twig
 {# Usage #}
-{{ now }}
 {{ expensive() }}
-{{ money.spend() }}
 ```
-
-
-```php
-
 
 [See the Twig Globals documentation for more information](https://twig.symfony.com/doc/3.x/templates.html#globals)
-```
 
 
 ## Acknowledgements
